@@ -303,3 +303,140 @@ export async function triageIncidentText(rawText, zonesList = []) {
     return fallbackTriage(rawText, list);
   }
 }
+
+function redZoneNamesOf(redZones) {
+  const list = Array.isArray(redZones) ? redZones : [];
+  return list
+    .map((zone) => (zone && typeof zone === 'object' ? zone.name || zone.id : zone))
+    .filter((name) => typeof name === 'string' && name.trim() !== '')
+    .map((name) => name.trim());
+}
+
+function sitRepFallback({ summary = {}, activeIncidents = [], redZones = [] }) {
+  const readiness_index = Number(summary.readiness_index ?? 0) || 0;
+  const active_incidents_count = Number(
+    summary.active_incidents_count ?? (Array.isArray(activeIncidents) ? activeIncidents.length : 0)
+  ) || 0;
+  const p1_incidents_count = Number(
+    summary.p1_incidents_count ??
+      (Array.isArray(activeIncidents) ? activeIncidents.filter((i) => i && i.priority === 'P1').length : 0)
+  ) || 0;
+  const redZoneNames = redZoneNamesOf(redZones);
+
+  let headline;
+  if (p1_incidents_count > 0) {
+    headline = `${p1_incidents_count} P1 incident(s) active - command attention required`;
+  } else if (active_incidents_count > 0) {
+    headline = `${active_incidents_count} active incident(s) under management`;
+  } else {
+    headline = 'No active incidents - operations stable';
+  }
+
+  let summary_text = `Readiness index ${readiness_index}. ${active_incidents_count} active incident(s), ${p1_incidents_count} P1.`;
+  summary_text += redZoneNames.length > 0 ? ` RED zones: ${redZoneNames.join(', ')}.` : ' No RED zones.';
+
+  const recommended_actions = [];
+  if (p1_incidents_count > 0) {
+    recommended_actions.push('Dispatch available units to highest-priority P1 incidents immediately.');
+  }
+  if (redZoneNames.length > 0) {
+    recommended_actions.push(`Open secondary lanes and divert crowd at ${redZoneNames[0]}.`);
+  }
+  if (active_incidents_count > 0) {
+    recommended_actions.push('Re-brief responders and monitor SLA clocks on active incidents.');
+  }
+  if (recommended_actions.length === 0) {
+    recommended_actions.push('Maintain current posture and continue routine monitoring.');
+    recommended_actions.push('Verify zone readiness and vendor SLA status.');
+  } else if (recommended_actions.length === 1) {
+    recommended_actions.push('Maintain situational awareness and confirm responder dispatch.');
+  }
+
+  return {
+    headline,
+    summary_text,
+    recommended_actions: recommended_actions.slice(0, 3),
+    ai_powered: false,
+    generated_at: new Date().toISOString(),
+  };
+}
+
+function buildSitRepPrompt({ summary, activeIncidents, redZones }) {
+  const redZoneNames = redZoneNamesOf(redZones);
+  return [
+    'You are the situation-report AI for EventPulse, a real-time Event Operations and Incident Response command platform.',
+    'Event context: SOA University Convocation 2026 in Odisha.',
+    'Write a crisp commander briefing.',
+    '',
+    `Current summary metrics: ${JSON.stringify(summary || {})}.`,
+    `Active incidents (status not RESOLVED/CLOSED): ${JSON.stringify(Array.isArray(activeIncidents) ? activeIncidents : [])}.`,
+    `RED zones: ${JSON.stringify(redZoneNames)}.`,
+    '',
+    'Return ONLY a JSON object with EXACTLY these snake_case keys, no markdown, no extra text:',
+    '{"headline": string, "summary_text": string, "recommended_actions": string[] (2-3 concrete actions)}',
+  ].join('\n');
+}
+
+export async function generateSitRep({ summary = {}, activeIncidents = [], redZones = [] } = {}) {
+  const safeSummary = summary && typeof summary === 'object' ? summary : {};
+  const safeIncidents = Array.isArray(activeIncidents) ? activeIncidents : [];
+  const safeRedZones = Array.isArray(redZones) ? redZones : [];
+  const ctx = { summary: safeSummary, activeIncidents: safeIncidents, redZones: safeRedZones };
+
+  const apiKey = process.env.GEMINI_API_KEY;
+
+  if (!apiKey || apiKey.trim() === '') {
+    console.warn('[aiTriage] GEMINI_API_KEY not set; using offline sitrep fallback.');
+    return sitRepFallback(ctx);
+  }
+
+  try {
+    const ai = new GoogleGenAI({ apiKey });
+    const prompt = buildSitRepPrompt(ctx);
+
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Gemini request timed out after 4 seconds')), 4000);
+    });
+
+    let response;
+    try {
+      response = await Promise.race([
+        ai.models.generateContent({
+          model: 'gemini-2.5-flash',
+          contents: prompt,
+          config: { responseMimeType: 'application/json' },
+        }),
+        timeout,
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+
+    const parsed = parseJsonSafe(extractText(response));
+    const fb = sitRepFallback(ctx);
+
+    let headline = typeof parsed.headline === 'string' ? parsed.headline.trim() : '';
+    if (!headline) headline = fb.headline;
+
+    let summary_text = typeof parsed.summary_text === 'string' ? parsed.summary_text.trim() : '';
+    if (!summary_text) summary_text = fb.summary_text;
+
+    let recommended_actions = Array.isArray(parsed.recommended_actions)
+      ? parsed.recommended_actions.filter((a) => typeof a === 'string' && a.trim() !== '').map((a) => a.trim())
+      : [];
+    if (recommended_actions.length === 0) recommended_actions = fb.recommended_actions;
+
+    return {
+      headline,
+      summary_text,
+      recommended_actions,
+      ai_powered: true,
+      generated_at: new Date().toISOString(),
+    };
+  } catch (err) {
+    const reason = err && err.message ? err.message : String(err);
+    console.warn(`[aiTriage] SitRep generation failed (${reason}); using offline fallback.`);
+    return sitRepFallback(ctx);
+  }
+}

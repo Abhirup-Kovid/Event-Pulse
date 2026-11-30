@@ -63,7 +63,7 @@ INSERT INTO incidents (id, title, description, category, priority, status, zone_
     'zone-auditorium',
     'INFRASTRUCTURE',
     'Replace drape panel and re-check rigging.',
-    900,
+    1200,
     'Ops Commander',
     NOW() - INTERVAL '35 minutes',
     NOW() - INTERVAL '33 minutes',
@@ -72,7 +72,7 @@ INSERT INTO incidents (id, title, description, category, priority, status, zone_
 
 INSERT INTO audit_logs (entity_type, entity_id, action, actor_role, actor_name, details, created_at) VALUES
   (
-    'incident',
+    'INCIDENT',
     'INC-101',
     'INCIDENT_CREATED',
     'FIELD_VOLUNTEER',
@@ -81,7 +81,7 @@ INSERT INTO audit_logs (entity_type, entity_id, action, actor_role, actor_name, 
     NOW() - INTERVAL '2 minutes'
   ),
   (
-    'incident',
+    'INCIDENT',
     'INC-102',
     'INCIDENT_CREATED',
     'FIELD_VOLUNTEER',
@@ -90,7 +90,7 @@ INSERT INTO audit_logs (entity_type, entity_id, action, actor_role, actor_name, 
     NOW() - INTERVAL '12 minutes'
   ),
   (
-    'incident',
+    'INCIDENT',
     'INC-102',
     'INCIDENT_DISPATCHED',
     'COMMANDER',
@@ -99,7 +99,7 @@ INSERT INTO audit_logs (entity_type, entity_id, action, actor_role, actor_name, 
     NOW() - INTERVAL '10 minutes'
   ),
   (
-    'incident',
+    'INCIDENT',
     'INC-103',
     'INCIDENT_RESOLVED',
     'COMMANDER',

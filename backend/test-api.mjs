@@ -119,7 +119,35 @@ await check('7. GET /audit-logs/export -> 200, text/csv, correct CSV header', as
   assert(text.startsWith(expectedHeader), `CSV does not start with expected header: ${text.slice(0, 200)}`);
 });
 
-await check('8. POST /demo/reset -> 200 & ok true', async () => {
+await check('8. GET /incidents/${createdId} -> 200; POST /incidents invalid zone_id -> 400', async () => {
+  assert(createdId, 'no created incident id from check 4');
+
+  const single = await api(`/incidents/${createdId}`);
+  assert(single.res.status === 200, `GET single incident failed: ${single.res.status} ${single.text.slice(0, 200)}`);
+  assert(single.json && single.json.id === createdId, `expected id ${createdId}, got ${JSON.stringify(single.json && single.json.id)}`);
+
+  const badZone = await api('/incidents', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Bad Zone Test', zone_id: 'zone-does-not-exist' }),
+  });
+  assert(badZone.res.status === 400, `expected 400 invalid zone_id, got ${badZone.res.status} ${badZone.text.slice(0, 200)}`);
+});
+
+await check('9. POST /vendors -> 201; GET /dashboard/sitrep -> 200 headline + recommended_actions', async () => {
+  const created = await api('/vendors', {
+    method: 'POST',
+    body: JSON.stringify({ name: 'SmokeTest Vendor' }),
+  });
+  assert(created.res.status === 201, `POST /vendors failed: ${created.res.status} ${created.text.slice(0, 200)}`);
+  assert(created.json && created.json.id, `missing vendor id: ${JSON.stringify(created.json)}`);
+
+  const sitrep = await api('/dashboard/sitrep');
+  assert(sitrep.res.status === 200, `GET /dashboard/sitrep failed: ${sitrep.res.status} ${sitrep.text.slice(0, 200)}`);
+  assert(sitrep.json && typeof sitrep.json.headline === 'string' && sitrep.json.headline.length > 0, `missing headline: ${JSON.stringify(sitrep.json)}`);
+  assert(Array.isArray(sitrep.json.recommended_actions), `recommended_actions not array: ${JSON.stringify(sitrep.json && sitrep.json.recommended_actions)}`);
+});
+
+await check('10. POST /demo/reset -> 200 & ok true', async () => {
   const { res, json } = await api('/demo/reset', { method: 'POST', body: JSON.stringify({}) });
   assert(res.status === 200, `expected 200, got ${res.status} ${JSON.stringify(json)}`);
   assert(json && json.ok === true, `expected ok true, got ${JSON.stringify(json)}`);

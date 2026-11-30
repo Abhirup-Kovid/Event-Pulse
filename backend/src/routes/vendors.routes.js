@@ -15,6 +15,47 @@ router.get('/', async (req, res, next) => {
   }
 });
 
+router.post('/', async (req, res, next) => {
+  try {
+    const body = req.body || {};
+
+    if (typeof body.name !== 'string' || body.name.trim() === '') {
+      return res.status(400).json({ error: 'name is required' });
+    }
+
+    const name = body.name.trim();
+    const service_type = body.service_type || 'Logistics';
+    const expected_time = body.expected_time || 'TBD';
+    const contact = body.contact || 'N/A';
+    const status = body.status || 'PENDING';
+
+    if (!ALLOWED_VENDOR_STATUSES.includes(status)) {
+      return res.status(400).json({ error: `status must be one of ${ALLOWED_VENDOR_STATUSES.join(', ')}` });
+    }
+
+    const id = 'VND-' + Date.now().toString().slice(-4) + Math.floor(Math.random() * 10);
+
+    const inserted = await query(
+      `INSERT INTO vendors (id, name, service_type, expected_time, actual_delivery_time, status, contact)
+       VALUES ($1, $2, $3, $4, CASE WHEN $5 = 'DELIVERED' THEN NOW() ELSE NULL END, $5, $6)
+       RETURNING *`,
+      [id, name, service_type, expected_time, status, contact]
+    );
+    const newVendor = inserted.rows[0];
+
+    await query(
+      `INSERT INTO audit_logs (entity_type, entity_id, action, actor_role, actor_name, details)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      ['VENDOR', newVendor.id, 'VENDOR_CREATED', req.actor.role, req.actor.name, `${newVendor.name} added`]
+    );
+
+    emitEvent('VENDOR_UPDATED', newVendor);
+    res.status(201).json(newVendor);
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.patch('/:id', async (req, res, next) => {
   try {
     const { id } = req.params;

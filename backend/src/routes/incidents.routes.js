@@ -55,6 +55,18 @@ router.get('/', async (req, res, next) => {
   }
 });
 
+router.get('/:id', async (req, res, next) => {
+  try {
+    const result = await query(`${INCIDENT_SELECT} WHERE incidents.id = $1`, [req.params.id]);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Incident not found' });
+    }
+    res.status(200).json(result.rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post('/', async (req, res, next) => {
   try {
     const body = req.body || {};
@@ -83,14 +95,30 @@ router.post('/', async (req, res, next) => {
     }
 
     const zone_id = body.zone_id || null;
+    if (zone_id !== null) {
+      const zoneCheck = await query('SELECT id FROM zones WHERE id = $1', [zone_id]);
+      if (zoneCheck.rows.length === 0) {
+        return res.status(400).json({ error: 'Invalid zone_id' });
+      }
+    }
+
     const recommended_action = body.recommended_action ?? null;
     const sla_target_seconds = slaForPriority(priority);
     const id = generateIncidentId();
 
+    let client_created_at = null;
+    if (body.client_created_at !== undefined && body.client_created_at !== null && body.client_created_at !== '') {
+      const parsed = Date.parse(body.client_created_at);
+      if (!Number.isNaN(parsed)) {
+        client_created_at = new Date(parsed).toISOString();
+      }
+    }
+    const offline_synced = body.offline_synced === true;
+
     await query(
-      `INSERT INTO incidents (id, title, description, category, priority, status, zone_id, assigned_unit, recommended_action, sla_target_seconds, reporter_name)
-       VALUES ($1, $2, $3, $4, $5, 'NEW', $6, $7, $8, $9, $10)`,
-      [id, title, description, category, priority, zone_id, assigned_unit, recommended_action, sla_target_seconds, reporter_name]
+      `INSERT INTO incidents (id, title, description, category, priority, status, zone_id, assigned_unit, recommended_action, sla_target_seconds, reporter_name, created_at)
+       VALUES ($1, $2, $3, $4, $5, 'NEW', $6, $7, $8, $9, $10, COALESCE($11, NOW()))`,
+      [id, title, description, category, priority, zone_id, assigned_unit, recommended_action, sla_target_seconds, reporter_name, client_created_at]
     );
 
     const fetched = await query(`${INCIDENT_SELECT} WHERE incidents.id = $1`, [id]);
@@ -100,7 +128,7 @@ router.post('/', async (req, res, next) => {
     await query(
       `INSERT INTO audit_logs (entity_type, entity_id, action, actor_role, actor_name, details)
        VALUES ($1, $2, $3, $4, $5, $6)`,
-      ['INCIDENT', id, 'INCIDENT_CREATED', req.actor.role, req.actor.name, `${priority} ${category} reported at ${zone_name}`]
+      ['INCIDENT', id, 'INCIDENT_CREATED', req.actor.role, req.actor.name, `${priority} ${category} reported at ${zone_name}${offline_synced ? ' (Offline Dead-Zone Sync)' : ''}`]
     );
 
     emitEvent('INCIDENT_CREATED', createdIncident);
