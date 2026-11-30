@@ -1,0 +1,574 @@
+/*
+ * EventPulse — Tactile Neo-Glass / Neo-Brutalist Aurora
+ * Visual layer only. Existing JSX structure, routes, state, API contracts and interactions stay unchanged.
+ */
+
+:root,
+html[data-theme='ops'] {
+  color-scheme: dark;
+  --bg: #0D1017;
+  --surface-1: rgba(22, 27, 38, .92);
+  --surface-2: rgba(30, 37, 54, .94);
+  --surface-3: rgba(43, 51, 72, .96);
+  --line: #334155;
+  --line-strong: #94A3B8;
+
+  --text-1: #F8FAFC;
+  --text-2: #CBD5E1;
+  --text-3: #A5B4C7;
+  --text-inverse: #0D1017;
+
+  --font-display: 'Space Grotesk', 'Arial', sans-serif;
+  --font-ui: 'Space Grotesk', 'Noto Sans Oriya', system-ui, sans-serif;
+  --font-data: 'JetBrains Mono', ui-monospace, monospace;
+
+  --crit: #EF4444;
+  --crit-bg: #7F1D1D;
+  --warn: #FBBF24;
+  --warn-bg: #422006;
+  --ok: #34D399;
+  --ok-bg: #064E3B;
+  --info: #67E8F9;
+  --info-bg: #164E63;
+
+  --accent: #67E8F9;
+  --aurora-indigo: #1E1B4B;
+  --aurora-violet: #3B0764;
+  --brand: #818CF8;
+  --brand-soft: rgba(129, 140, 248, .16);
+  --brand-line: rgba(103, 232, 249, .48);
+  --action: #A5F3FC;
+  --on-action: #0D1017;
+  --focus: 0 0 0 2px #0D1017, 0 0 0 5px #67E8F9;
+
+  --canvas: var(--bg);
+  --canvas-raised: var(--surface-1);
+  --surface: var(--surface-1);
+  --surface-hover: var(--surface-3);
+  --text: var(--text-1);
+  --text-soft: var(--text-2);
+  --muted: var(--text-2);
+  --quiet: var(--text-3);
+  --success: var(--ok);
+  --success-bg: rgba(6, 78, 59, .70);
+  --warning: var(--warn);
+  --warning-bg: rgba(120, 53, 15, .58);
+  --danger: #FCA5A5;
+  --danger-bg: rgba(127, 29, 29, .65);
+  --info-legacy: var(--info);
+  --info-bg-legacy: rgba(22, 78, 99, .58);
+  --radius: 7px;
+  --radius-sm: 4px;
+  --shadow: 0 18px 38px rgba(0, 0, 0, .58);
+
+  --sidebar-bg: rgba(13, 16, 23, .96);
+  --sidebar-panel: rgba(22, 27, 38, .90);
+  --sidebar-panel-hover: rgba(43, 51, 72, .94);
+  --sidebar-line: #334155;
+  --sidebar-text: #F8FAFC;
+  --sidebar-muted: #CBD5E1;
+  --sidebar-quiet: #A5B4C7;
+  --sidebar-active-bg: rgba(103, 232, 249, .12);
+  --sidebar-active-line: #67E8F9;
+  --sidebar-active-text: #F8FAFC;
+  --sidebar-p1-bg: rgba(127, 29, 29, .65);
+  --sidebar-p1-line: #FCA5A5;
+
+  --aurora-canvas:
+    radial-gradient(ellipse at 10% 2%, rgba(251, 113, 133, .20) 0%, transparent 34%),
+    radial-gradient(ellipse at 92% 8%, rgba(34, 211, 238, .18) 0%, transparent 32%),
+    radial-gradient(ellipse at 64% 42%, rgba(30, 27, 75, .34) 0%, transparent 38%),
+    radial-gradient(ellipse at 35% 94%, rgba(59, 7, 100, .24) 0%, transparent 42%),
+    radial-gradient(ellipse at 72% 94%, rgba(99, 102, 241, .16) 0%, transparent 42%),
+    linear-gradient(135deg, #0D1017 0%, #111827 52%, #0D1017 100%);
+  --glass-panel: linear-gradient(145deg, rgba(30, 37, 54, .92), rgba(22, 27, 38, .94));
+  --glass-raised: linear-gradient(145deg, rgba(44, 53, 74, .96), rgba(25, 31, 46, .96));
+  --neo-shadow: inset 1px 1px 0 rgba(255, 255, 255, .075), inset -1px -1px 0 rgba(0, 0, 0, .30), 8px 10px 24px rgba(0, 0, 0, .42);
+  --neo-shadow-soft: inset 1px 1px 0 rgba(255, 255, 255, .07), 4px 5px 12px rgba(0, 0, 0, .32);
+  --neo-pressed: inset 3px 3px 7px rgba(0, 0, 0, .50), inset -1px -1px 2px rgba(255, 255, 255, .05);
+  --aurora-brand: linear-gradient(120deg, #FB7185 0%, #F59E0B 42%, #38BDF8 100%);
+  --aurora-action: linear-gradient(120deg, #67E8F9 0%, #818CF8 100%);
+  --aurora-critical: linear-gradient(120deg, #EF4444 0%, #DC2626 100%);
+  --aurora-safe: linear-gradient(120deg, #10B981 0%, #34D399 100%);
+}
+
+html[data-theme='field'] {
+  color-scheme: light;
+  --bg: #F4F6F9;
+  --surface-1: rgba(255, 255, 255, .88);
+  --surface-2: rgba(255, 255, 255, .94);
+  --surface-3: #E8EDF5;
+  --line: #1E293B;
+  --line-strong: #334155;
+
+  --text-1: #172033;
+  --text-2: #34445D;
+  --text-3: #52627A;
+  --text-inverse: #FFFFFF;
+
+  --font-display: 'Space Grotesk', 'Arial', sans-serif;
+  --font-ui: 'Space Grotesk', 'Noto Sans Oriya', system-ui, sans-serif;
+  --font-data: 'JetBrains Mono', ui-monospace, monospace;
+
+  --crit: #DC2626;
+  --crit-bg: #FEE2E2;
+  --warn: #B45309;
+  --warn-bg: #FEF3C7;
+  --ok: #047857;
+  --ok-bg: #D1FAE5;
+  --info: #0369A1;
+  --info-bg: #E0F2FE;
+
+  --accent: #0891B2;
+  --aurora-indigo: #E0E7FF;
+  --aurora-violet: #F5D0FE;
+  --brand: #4F46E5;
+  --brand-soft: rgba(79, 70, 229, .10);
+  --brand-line: rgba(79, 70, 229, .40);
+  --action: #312E81;
+  --on-action: #FFFFFF;
+  --focus: 0 0 0 2px #FFFFFF, 0 0 0 5px #0891B2;
+
+  --canvas: var(--bg);
+  --canvas-raised: var(--surface-1);
+  --surface: var(--surface-1);
+  --surface-hover: var(--surface-3);
+  --text: var(--text-1);
+  --text-soft: var(--text-2);
+  --muted: var(--text-2);
+  --quiet: var(--text-3);
+  --success: var(--ok);
+  --success-bg: var(--ok-bg);
+  --warning: var(--warn);
+  --warning-bg: var(--warn-bg);
+  --danger: var(--crit);
+  --danger-bg: var(--crit-bg);
+  --info-legacy: var(--info);
+  --info-bg-legacy: var(--info-bg);
+  --radius: 7px;
+  --radius-sm: 4px;
+  --shadow: 0 14px 28px rgba(15, 23, 42, .13);
+
+  --sidebar-bg: rgba(255, 255, 255, .90);
+  --sidebar-panel: rgba(255, 255, 255, .78);
+  --sidebar-panel-hover: #E8EDF5;
+  --sidebar-line: #1E293B;
+  --sidebar-text: #172033;
+  --sidebar-muted: #34445D;
+  --sidebar-quiet: #52627A;
+  --sidebar-active-bg: #E0E7FF;
+  --sidebar-active-line: #4F46E5;
+  --sidebar-active-text: #312E81;
+  --sidebar-p1-bg: #FEE2E2;
+  --sidebar-p1-line: #DC2626;
+
+  --aurora-canvas:
+    radial-gradient(ellipse at 0% 0%, rgba(255, 228, 230, .88) 0%, transparent 38%),
+    radial-gradient(ellipse at 100% 3%, rgba(224, 242, 254, .90) 0%, transparent 36%),
+    radial-gradient(ellipse at 75% 100%, rgba(224, 231, 255, .78) 0%, transparent 40%),
+    linear-gradient(135deg, #F4F6F9 0%, #F8FAFC 55%, #EEF2FF 100%);
+  --glass-panel: linear-gradient(145deg, rgba(255, 255, 255, .94), rgba(248, 250, 252, .88));
+  --glass-raised: linear-gradient(145deg, #FFFFFF, #EEF2FF);
+  --neo-shadow: inset 1px 1px 0 rgba(255, 255, 255, .98), inset -1px -1px 0 rgba(148, 163, 184, .12), 7px 9px 20px rgba(15, 23, 42, .12);
+  --neo-shadow-soft: inset 1px 1px 0 #FFFFFF, 4px 5px 12px rgba(15, 23, 42, .10);
+  --neo-pressed: inset 3px 3px 7px rgba(15, 23, 42, .15), inset -1px -1px 2px rgba(255, 255, 255, .82);
+  --aurora-brand: linear-gradient(120deg, #FB7185 0%, #F59E0B 42%, #38BDF8 100%);
+  --aurora-action: linear-gradient(120deg, #0891B2 0%, #4F46E5 100%);
+  --aurora-critical: linear-gradient(120deg, #EF4444 0%, #DC2626 100%);
+  --aurora-safe: linear-gradient(120deg, #059669 0%, #10B981 100%);
+}
+
+/* Aurora canvas is atmospheric, not a new layout layer. */
+html,
+body,
+#root {
+  min-height: 100%;
+  background: var(--bg);
+}
+body {
+  background: var(--aurora-canvas) fixed !important;
+  color: var(--text-1);
+  font-family: var(--font-ui);
+}
+.app-shell,
+.main-column,
+.page-content {
+  background: transparent !important;
+}
+
+/* Neo-brutalist frame: crisp geometry, visible structure. */
+.sidebar {
+  background: var(--sidebar-bg) !important;
+  color: var(--sidebar-text) !important;
+  border-right: 2px solid var(--line) !important;
+  backdrop-filter: blur(18px);
+}
+.brand-lockup { border-bottom: 2px solid var(--line) !important; }
+.brand-mark {
+  background: var(--aurora-brand) !important;
+  color: #0D1017 !important;
+  border: 2px solid rgba(255, 255, 255, .48) !important;
+  box-shadow: var(--neo-shadow-soft) !important;
+}
+.brand-name { color: var(--sidebar-text) !important; font-family: var(--font-display) !important; }
+.brand-subtitle, .nav-section-label { color: var(--sidebar-quiet) !important; }
+.nav-item {
+  color: var(--sidebar-muted) !important;
+  border: 2px solid transparent !important;
+  border-radius: 6px !important;
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease !important;
+}
+.nav-item:hover { background: var(--sidebar-panel-hover) !important; color: var(--sidebar-text) !important; }
+.nav-item.active {
+  background: var(--sidebar-active-bg) !important;
+  color: var(--sidebar-active-text) !important;
+  border-color: var(--sidebar-active-line) !important;
+  box-shadow: inset 4px 0 var(--accent), var(--neo-shadow-soft) !important;
+}
+.nav-item.active svg { color: var(--accent) !important; }
+.sidebar-coverage, .sidebar-p1-counter {
+  border: 2px solid var(--line) !important;
+  border-radius: 6px !important;
+  background: var(--glass-panel) !important;
+  box-shadow: var(--neo-shadow-soft) !important;
+}
+.sidebar-user { border-top: 2px solid var(--line) !important; }
+.sidebar-user-info b, .sidebar-user-info span { color: var(--sidebar-text) !important; }
+.sidebar-user-info span { opacity: .78; }
+
+.topbar {
+  background: color-mix(in srgb, var(--surface-1) 84%, transparent) !important;
+  border-bottom: 2px solid var(--line) !important;
+  backdrop-filter: blur(18px) saturate(135%) !important;
+}
+.event-avatar, .profile-avatar {
+  border: 2px solid var(--line-strong) !important;
+  border-radius: 6px !important;
+  background: var(--glass-raised) !important;
+  box-shadow: var(--neo-shadow-soft) !important;
+}
+.topbar-kicker { color: var(--text-3) !important; font-family: var(--font-ui) !important; }
+.topbar-title { color: var(--text-1) !important; font-family: var(--font-ui) !important; }
+.icon-button, .popover-close, .info-icon-button {
+  border: 2px solid var(--line) !important;
+  border-radius: 6px !important;
+  color: var(--text-2) !important;
+  background: var(--glass-panel) !important;
+  box-shadow: var(--neo-shadow-soft) !important;
+}
+.icon-button:hover, .icon-button.pressed, .popover-close:hover, .info-icon-button:hover {
+  color: var(--text-1) !important;
+  background: var(--glass-raised) !important;
+  border-color: var(--line-strong) !important;
+  transform: translateY(-1px);
+}
+.profile-chip { border-left: 2px solid var(--line) !important; }
+.role-switcher { color: var(--text-1) !important; }
+.connection-pill, .topbar-p1-indicator {
+  border: 2px solid var(--line-strong) !important;
+  border-radius: 5px !important;
+  box-shadow: var(--neo-shadow-soft) !important;
+}
+.connection-pill.demo { color: var(--text-1) !important; background: var(--surface-2) !important; }
+.connection-pill.connected { color: var(--ok) !important; background: var(--ok-bg) !important; }
+.connection-pill.disconnected { color: var(--crit) !important; background: var(--crit-bg) !important; }
+.topbar-p1-indicator.active { background: var(--aurora-critical) !important; color: #FFFFFF !important; border-color: #FCA5A5 !important; }
+.page-content { padding-top: 28px; }
+.page-header h1, .field-page-heading h1, .panel-heading h2, .audit-drawer-header h2 {
+  font-family: var(--font-display) !important;
+  letter-spacing: -.025em !important;
+}
+.page-header h1 { color: var(--text-1) !important; }
+.page-header p, .panel-description { color: var(--text-2) !important; }
+.panel-eyebrow, .metric-kicker, .topbar-kicker { letter-spacing: .075em !important; }
+
+/* Aurora bento surfaces with the requested 2px structural frame. */
+.panel,
+.metric-tile,
+.audit-stat,
+.zone-card,
+.incident-card,
+.triage-result,
+.audit-drawer,
+.venue-schematic,
+.readiness-equation > div:not(.readiness-equation-footer),
+.field-connection-strip,
+.recent-reports-panel,
+.field-sos-main {
+  border: 2px solid var(--line) !important;
+  border-radius: 7px !important;
+  background: var(--glass-panel) !important;
+  box-shadow: var(--neo-shadow) !important;
+  backdrop-filter: blur(14px) saturate(125%);
+}
+.panel { padding: 18px !important; }
+.panel-heading { border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); padding-bottom: 10px; }
+.panel-heading h2 { color: var(--text-1) !important; }
+.panel-eyebrow { color: var(--text-3) !important; }
+.page-stack { gap: 18px !important; }
+
+/* Aurora canvas blooms are echoed, subtly, inside the KPI bento tiles. */
+.metric-tile { position: relative; overflow: hidden; }
+.metric-tile-feature {
+  background: radial-gradient(ellipse at 88% 10%, rgba(34, 211, 238, .22), transparent 48%), var(--glass-panel) !important;
+}
+.metric-tile-incident {
+  background: radial-gradient(ellipse at 90% 10%, rgba(239, 68, 68, .16), transparent 48%), var(--glass-panel) !important;
+}
+.metric-tile-support {
+  background: radial-gradient(ellipse at 88% 0%, rgba(129, 140, 248, .20), transparent 50%), var(--glass-panel) !important;
+}
+.metric-tile strong, .readiness-hero-score, .audit-stat > b, .zone-count-row strong {
+  font-family: var(--font-display) !important;
+  font-variant-numeric: tabular-nums;
+}
+.metric-kicker, .metric-footnote, .metric-data-note { color: var(--text-2) !important; }
+.metric-tile strong { color: var(--text-1) !important; }
+
+/* Critical incident and safety surfaces use crimson, never the brand gradient. */
+.event-alert-strip {
+  border: 2px solid var(--line-strong) !important;
+  border-radius: 7px !important;
+  background: var(--glass-panel) !important;
+  box-shadow: var(--neo-shadow-soft) !important;
+}
+.event-alert-strip.safety-active {
+  border: 2px solid #FCA5A5 !important;
+  background: var(--aurora-critical) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 12px 30px rgba(220, 38, 38, .25), inset 1px 1px 0 rgba(255, 255, 255, .24) !important;
+}
+.event-alert-strip.safety-active .event-alert-icon,
+.event-alert-strip.safety-active .event-alert-copy b,
+.event-alert-strip.safety-active .event-alert-copy span { color: #FFFFFF !important; }
+.event-alert-strip.safety-active .event-state.red { background: rgba(69, 10, 10, .38) !important; border: 1px solid rgba(255,255,255,.55) !important; color: #FFFFFF !important; }
+.event-alert-strip.safety-clear { background: radial-gradient(ellipse at 95% 0%, rgba(34, 211, 238, .13), transparent 42%), var(--glass-panel) !important; }
+.incident-card { background: var(--glass-panel) !important; }
+.incident-card.p1,
+.incident-card-priority {
+  background: radial-gradient(ellipse at 0% 0%, rgba(239, 68, 68, .22), transparent 62%), linear-gradient(145deg, rgba(40, 31, 45, .96), rgba(22, 27, 38, .96)) !important;
+  border-color: rgba(248, 113, 113, .82) !important;
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.08), 0 12px 28px rgba(127,29,29,.22) !important;
+}
+.incident-severity-rail { background: var(--line-strong) !important; }
+.incident-card.p1 .incident-severity-rail { background: var(--aurora-critical) !important; }
+.incident-card.p2 .incident-severity-rail { background: var(--warn) !important; }
+.incident-card.p3 .incident-severity-rail { background: var(--line-strong) !important; }
+.severity-tag, .incident-status, .event-state, .vendor-status, .sla-result {
+  border-radius: 4px !important;
+  font-family: var(--font-data) !important;
+  font-variant-numeric: tabular-nums;
+}
+.severity-tag.p1 { color: #FFFFFF !important; border-color: #FCA5A5 !important; background: var(--aurora-critical) !important; }
+.severity-tag.p2 { color: var(--warn) !important; border: 1px solid var(--warn) !important; background: var(--warn-bg) !important; }
+.severity-tag.p3 { color: var(--text-2) !important; border-color: var(--line-strong) !important; background: var(--surface-2) !important; }
+.incident-id, .incident-timer strong, .sla-clock, .audit-time, .table-time, .zone-id { font-family: var(--font-data) !important; font-variant-numeric: tabular-nums; }
+.incident-progress-node i { border-radius: 4px !important; box-shadow: var(--neo-shadow-soft); }
+.incident-progress-node.complete i { background: var(--ok) !important; border-color: var(--ok) !important; }
+.incident-progress-node.current i { border-color: var(--info) !important; box-shadow: 0 0 0 3px rgba(103, 232, 249, .15) !important; }
+.incident-actions { border-left: 2px solid var(--line) !important; }
+.incident-timer strong { font-size: 26px !important; }
+.incident-timer.overdue strong { text-shadow: 0 0 14px rgba(239, 68, 68, .35); }
+
+/* Zone states use signal color; the card surface carries subtle aurora depth. */
+.zone-card { background: var(--glass-panel) !important; }
+.zone-card.selected { border-color: var(--info) !important; background: radial-gradient(ellipse at 90% 0%, rgba(103,232,249,.13), transparent 55%), var(--glass-panel) !important; }
+.zone-card.critical { border-color: rgba(239, 68, 68, .78) !important; background: radial-gradient(ellipse at 90% 0%, rgba(239,68,68,.16), transparent 60%), var(--glass-panel) !important; }
+.zone-card.watch { border-color: rgba(251, 191, 36, .70) !important; }
+.zone-status { border-radius: 4px !important; padding: 3px 6px !important; }
+.zone-status.normal { color: var(--ok) !important; background: var(--ok-bg) !important; }
+.zone-status.watch { color: var(--warn) !important; background: var(--warn-bg) !important; }
+.zone-status.critical { color: #FCA5A5 !important; background: var(--crit-bg) !important; }
+.occupancy-track { border-radius: 4px !important; background: var(--surface-3) !important; box-shadow: var(--neo-pressed) !important; }
+.occupancy-fill { border-radius: 4px !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.28); }
+.occupancy-fill.normal { background: var(--aurora-safe) !important; }
+.occupancy-fill.watch { background: linear-gradient(90deg, #F59E0B, #FBBF24) !important; }
+.occupancy-fill.critical { background: var(--aurora-critical) !important; }
+.threshold-tick { width: 2px !important; background: var(--text-1) !important; }
+.zone-relief-action { border: 2px solid var(--line-strong) !important; border-radius: 5px !important; background: var(--aurora-action) !important; color: #111827 !important; box-shadow: var(--neo-shadow-soft) !important; }
+.venue-schematic { background: radial-gradient(ellipse at 90% 0%, rgba(99,102,241,.14), transparent 55%), var(--glass-panel) !important; }
+.venue-node { border: 2px solid var(--line) !important; border-radius: 5px !important; background: var(--surface-2) !important; box-shadow: var(--neo-shadow-soft) !important; }
+.venue-node.selected { border-color: var(--info) !important; background: var(--brand-soft) !important; }
+
+/* Tactile controls: raised at rest, pressed into the surface on activation. */
+.primary-button,
+.small-action.primary,
+.table-action.primary-action,
+.triage-submit,
+.popover-primary {
+  color: #101827 !important;
+  background: var(--aurora-action) !important;
+  border: 2px solid rgba(255, 255, 255, .42) !important;
+  border-radius: 6px !important;
+  box-shadow: var(--neo-shadow-soft) !important;
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease !important;
+}
+.secondary-button,
+.small-action,
+.table-action,
+.text-button,
+.table-reset-action,
+.undo-sos-button {
+  border: 2px solid var(--line-strong) !important;
+  border-radius: 6px !important;
+  background: var(--glass-raised) !important;
+  color: var(--text-1) !important;
+  box-shadow: var(--neo-shadow-soft) !important;
+  transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease !important;
+}
+.primary-button:hover,
+.small-action.primary:hover,
+.table-action.primary-action:hover,
+.triage-submit:hover,
+.popover-primary:hover,
+.secondary-button:hover,
+.small-action:hover,
+.table-action:hover,
+.text-button:hover,
+.table-reset-action:hover,
+.undo-sos-button:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: var(--neo-shadow) !important;
+}
+.primary-button:active,
+.small-action.primary:active,
+.table-action.primary-action:active,
+.triage-submit:active,
+.popover-primary:active,
+.secondary-button:active,
+.small-action:active,
+.table-action:active,
+.text-button:active,
+.table-reset-action:active,
+.undo-sos-button:active {
+  transform: translateY(1px);
+  box-shadow: var(--neo-pressed) !important;
+}
+.text-button, .table-reset-action { background: transparent !important; box-shadow: none !important; border-color: transparent !important; }
+.triage-input-wrap, .incident-search, .audit-search, .incident-toolbar select, .audit-toolbar select, .field-zone-change select {
+  border: 2px solid var(--line-strong) !important;
+  border-radius: 6px !important;
+  background: var(--surface-2) !important;
+  box-shadow: var(--neo-pressed) !important;
+}
+input, textarea, select { color: var(--text-1); }
+
+/* Triage review and data panels inherit the same tactile treatment. */
+.triage-result { background: radial-gradient(ellipse at 90% 0%, rgba(103,232,249,.13), transparent 52%), var(--glass-panel) !important; }
+.triage-examples button { border: 1px dashed var(--line-strong) !important; border-radius: 5px !important; background: var(--surface-2) !important; }
+.triage-submit { width: 40px !important; height: 40px !important; }
+
+/* Vendor readiness hero: aurora surface and tactile sub-panels. */
+.readiness-hero {
+  border: 2px solid var(--line-strong) !important;
+  border-radius: 8px !important;
+  background: radial-gradient(ellipse at 0% 0%, rgba(251,113,133,.18), transparent 40%), radial-gradient(ellipse at 100% 0%, rgba(34,211,238,.18), transparent 45%), var(--glass-panel) !important;
+  box-shadow: var(--neo-shadow) !important;
+}
+.readiness-hero-score { color: var(--text-1) !important; text-shadow: 0 5px 28px rgba(103,232,249,.12); }
+.readiness-hero-score span { color: var(--accent) !important; }
+.readiness-equation > div:not(.readiness-equation-footer) { border: 2px solid var(--line) !important; border-radius: 6px !important; background: var(--glass-raised) !important; box-shadow: var(--neo-shadow-soft) !important; }
+
+/* Tables and audit details: crisp borders, tactile hover, readable data. */
+.data-table thead { background: var(--surface-3) !important; }
+.data-table th { color: var(--text-1) !important; font-family: var(--font-ui) !important; }
+.data-table td { color: var(--text-2) !important; border-bottom: 1px solid var(--line) !important; }
+.data-table tbody tr:hover { background: color-mix(in srgb, var(--info-bg) 45%, transparent) !important; }
+.audit-group-row td { background: var(--surface-3) !important; border-bottom: 2px solid var(--line-strong) !important; }
+.audit-drawer { background: var(--glass-panel) !important; border: 2px solid var(--line-strong) !important; box-shadow: var(--neo-shadow) !important; }
+.audit-stat-icon { border: 2px solid var(--line) !important; border-radius: 6px !important; background: var(--glass-raised) !important; box-shadow: var(--neo-shadow-soft) !important; }
+.audit-row-view { border: 2px solid var(--line-strong) !important; border-radius: 5px !important; background: var(--surface-2) !important; color: var(--text-1) !important; box-shadow: var(--neo-shadow-soft) !important; }
+
+/* Field Portal remains the light, outdoor-safe density; only its skin changes. */
+html[data-theme='field'] body { background: var(--aurora-canvas) fixed !important; }
+html[data-theme='field'] .sidebar { background: var(--sidebar-bg) !important; }
+html[data-theme='field'] .field-page { color: var(--text-1) !important; }
+html[data-theme='field'] .field-connection-strip { background: var(--glass-panel) !important; border: 2px solid var(--line) !important; }
+html[data-theme='field'] .field-connection-strip.online { border-color: var(--ok) !important; background: linear-gradient(120deg, rgba(209,250,229,.90), rgba(224,242,254,.78)) !important; }
+html[data-theme='field'] .field-connection-strip.offline { border-color: var(--warn) !important; background: var(--warn-bg) !important; }
+html[data-theme='field'] .sos-button {
+  border: 2px solid var(--line-strong) !important;
+  border-radius: 8px !important;
+  background: var(--glass-panel) !important;
+  color: var(--text-1) !important;
+  box-shadow: var(--neo-shadow) !important;
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease !important;
+}
+html[data-theme='field'] .sos-button:hover { transform: translateY(-2px); box-shadow: var(--neo-shadow) !important; }
+html[data-theme='field'] .sos-button:active { transform: translateY(1px); box-shadow: var(--neo-pressed) !important; }
+html[data-theme='field'] .sos-button.medical { border-color: #DC2626 !important; background: linear-gradient(145deg, #FFF1F2, #FEE2E2) !important; }
+html[data-theme='field'] .sos-button.security { border-color: #0284C7 !important; background: linear-gradient(145deg, #F0F9FF, #E0F2FE) !important; }
+html[data-theme='field'] .sos-button.crowd { border-color: #D97706 !important; background: linear-gradient(145deg, #FFFBEB, #FEF3C7) !important; }
+html[data-theme='field'] .sos-button.fire { border-color: #EA580C !important; background: linear-gradient(145deg, #FFF7ED, #FFEDD5) !important; }
+html[data-theme='field'] .sos-button.medical .sos-icon { color: #B91C1C !important; background: #FECACA !important; }
+html[data-theme='field'] .sos-button.security .sos-icon { color: #075985 !important; background: #BAE6FD !important; }
+html[data-theme='field'] .sos-button.crowd .sos-icon { color: #92400E !important; background: #FDE68A !important; }
+html[data-theme='field'] .sos-button.fire .sos-icon { color: #9A3412 !important; background: #FED7AA !important; }
+html[data-theme='field'] .sos-icon { border: 2px solid currentColor !important; border-radius: 6px !important; box-shadow: var(--neo-shadow-soft) !important; }
+html[data-theme='field'] .field-page-heading h1 { color: var(--text-1) !important; }
+html[data-theme='field'] .field-safety-note { color: var(--text-2) !important; }
+html[data-theme='field'] .language-toggle { border: 2px solid var(--line) !important; border-radius: 6px !important; background: var(--surface-1) !important; box-shadow: var(--neo-shadow-soft) !important; }
+html[data-theme='field'] .language-toggle button.active { background: var(--aurora-action) !important; color: #FFFFFF !important; }
+html[data-theme='field'] .sos-pending-panel { border: 2px solid var(--warn) !important; border-radius: 6px !important; box-shadow: var(--neo-shadow-soft) !important; }
+html[data-theme='field'] .sos-confirmation { border: 2px solid var(--ok) !important; border-radius: 6px !important; box-shadow: var(--neo-shadow-soft) !important; }
+
+
+/* Consistent signal chips and glanceable numbers. */
+.event-state.amber { color: #1F2937 !important; background: var(--warn) !important; }
+.event-state.green { color: #052E24 !important; background: var(--aurora-safe) !important; }
+.vendor-status.delivered, .vendor-status.verified, .sla-result.met {
+  color: var(--ok) !important;
+  border: 1px solid var(--ok) !important;
+  background: var(--ok-bg) !important;
+}
+.vendor-status.delayed, .sla-result.missed {
+  color: #FCA5A5 !important;
+  border: 1px solid var(--crit) !important;
+  background: var(--crit-bg) !important;
+}
+.vendor-status.pending, .vendor-status.en-route {
+  color: var(--info) !important;
+  border: 1px solid var(--info) !important;
+  background: var(--info-bg) !important;
+}
+.count-bubble {
+  border: 1px solid var(--line-strong) !important;
+  border-radius: 5px !important;
+  background: var(--surface-3) !important;
+  color: var(--text-1) !important;
+  font-family: var(--font-data) !important;
+  box-shadow: var(--neo-shadow-soft) !important;
+}
+
+/* Floating surfaces use real elevation; page panels remain flatly structured. */
+.topbar-popover {
+  border: 2px solid var(--line-strong) !important;
+  border-radius: 8px !important;
+  background: var(--glass-panel) !important;
+  box-shadow: var(--neo-shadow) !important;
+  backdrop-filter: blur(20px) saturate(140%);
+}
+.toast-message { border: 2px solid var(--line-strong) !important; border-radius: 6px !important; box-shadow: var(--neo-shadow) !important; }
+.mobile-navigation {
+  border-top: 2px solid var(--line) !important;
+  background: color-mix(in srgb, var(--surface-1) 90%, transparent) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+}
+.mobile-navigation-item.active { color: var(--text-1) !important; background: var(--brand-soft) !important; box-shadow: inset 0 0 0 2px var(--brand-line) !important; }
+
+/* Preserve reduced-motion preferences; tactile depth must not become distracting. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .sidebar { border-right: 0 !important; }
+  .page-content { padding-top: 18px; }
+  .panel, .metric-tile, .audit-stat, .zone-card, .incident-card { border-width: 2px !important; }
+}
