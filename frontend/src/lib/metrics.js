@@ -7,10 +7,11 @@ export function occupancyPercent(zone) {
 }
 
 // One threshold policy is shared by cards, summaries and the readiness view.
+// Aligned with backend zone status: RED >= 85, YELLOW >= 70, GREEN < 70.
 export function occupancyLevel(zone) {
   const value = occupancyPercent(zone);
-  if (value >= 90) return 'critical';
-  if (value >= 75) return 'watch';
+  if (value >= 85) return 'critical';
+  if (value >= 70) return 'watch';
   return 'normal';
 }
 

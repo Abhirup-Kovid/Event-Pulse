@@ -2,7 +2,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { Activity, Download, FileSpreadsheet, Search, ShieldCheck, Users, X } from 'lucide-react';
 import PageHeader from '../components/PageHeader.jsx';
 import { useApp } from '../context/AppContext.jsx';
-import { formatAuditDate, formatTime, formatDuration, incidentSlaMet } from '../lib/metrics.js';
+import { formatAuditDate, formatAuditTimestamp, formatTime, formatDuration, incidentSlaMet } from '../lib/metrics.js';
 import { downloadApiFile, isApiConfigured } from '../services/api.js';
 
 const actionLabels = {

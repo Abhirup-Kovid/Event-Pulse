@@ -8,7 +8,7 @@ import {
   initialZones,
 } from '../data/demoData.js';
 import { createEventSocket, BACKEND_EVENTS } from '../services/socket.js';
-import { apiRequest, isApiConfigured } from '../services/api.js';
+import { apiRequest, fetchSitRep, isApiConfigured } from '../services/api.js';
 import {
   normalizeAuditLog,
   normalizeDashboardSummary,
@@ -57,6 +57,8 @@ export function AppProvider({ children }) {
   const [auditLogs, setAuditLogs] = useState(() => isApiConfigured ? [] : initialAuditLogs);
   const [tasks, setTasks] = useState(() => isApiConfigured ? [] : initialTasks);
   const [dashboardSummary, setDashboardSummary] = useState(null);
+  const [sitrep, setSitrep] = useState(null);
+  const [sitrepLoading, setSitrepLoading] = useState(false);
   const [dataLoading, setDataLoading] = useState(isApiConfigured);
   const [dataError, setDataError] = useState('');
   const [toast, setToast] = useState('');
@@ -130,6 +132,20 @@ export function AppProvider({ children }) {
     return undefined;
   }, [actor.role, actor.name, refreshBackendData]);
 
+  const refreshSitrep = useCallback(async () => {
+    setSitrepLoading(true);
+    try {
+      const data = await fetchSitRep();
+      setSitrep(data);
+      return data;
+    } catch (error) {
+      notify('Situation report could not be refreshed.', { duration: 5000 });
+      return null;
+    } finally {
+      setSitrepLoading(false);
+    }
+  }, [notify]);
+
   const addAudit = useCallback((entry) => {
     setAuditLogs((current) => [entry, ...current.filter((item) => item.id !== entry.id)]);
     channelRef.current?.postMessage({ type: 'audit:add', entry });
@@ -196,6 +212,30 @@ export function AppProvider({ children }) {
     return incident;
   }, [actor.name, addAudit, markUpdated, notify, refreshBackendData]);
 
+  const updateZoneOccupancy = useCallback(async (zoneId, nextPct) => {
+    const numeric = Number(nextPct);
+    const clamped = Math.max(0, Math.min(100, Math.round(Number.isFinite(numeric) ? numeric : 0)));
+    if (isApiConfigured) {
+      try {
+        const updated = await apiRequest(`/zones/${encodeURIComponent(zoneId)}`, { method: 'PATCH', body: { occupancy_pct: clamped } });
+        await refreshBackendData({ quiet: true });
+        return updated;
+      } catch (error) {
+        notify('Could not update zone occupancy. Please retry.', { duration: 5500 });
+        return null;
+      }
+    }
+    const derived = clamped >= 85 ? 'critical' : clamped >= 70 ? 'watch' : 'normal';
+    setZones((current) => current.map((zone) => {
+      if (zone.id !== zoneId) return zone;
+      const capacity = Number(zone.capacity || 0);
+      const count = capacity > 0 ? Math.round(capacity * clamped / 100) : zone.currentCount;
+      return { ...zone, occupancyPct: clamped, occupancy_pct: clamped, currentCount: count, estimatedCount: count, status: derived };
+    }));
+    markUpdated();
+    return null;
+  }, [markUpdated, notify, refreshBackendData]);
+
   const updateIncident = useCallback(async (incidentId, status) => {
     const currentIncident = incidents.find((incident) => incident.id === incidentId);
     if (!currentIncident) return null;
@@ -246,6 +286,34 @@ export function AppProvider({ children }) {
     notify(`${incidentId} ${status.toLowerCase()}`);
     return changedIncident;
   }, [incidents, actor.name, addAudit, markUpdated, notify, refreshBackendData]);
+
+  const resetDemo = useCallback(async () => {
+    if (typeof window !== 'undefined' && !window.confirm('Reset the demo to its initial seeded state? Current incidents, zones, tasks, vendors and audit logs will be cleared.')) {
+      return false;
+    }
+    if (isApiConfigured) {
+      try {
+        await apiRequest('/demo/reset', { method: 'POST', body: {} });
+        await refreshBackendData({ quiet: true });
+        await refreshSitrep();
+        notify('Demo reset complete.');
+        return true;
+      } catch (error) {
+        notify('Demo reset could not be completed. Please retry.', { duration: 5500 });
+        return false;
+      }
+    }
+    setZones(initialZones);
+    setIncidents(initialIncidents);
+    setVendors(initialVendors);
+    setAuditLogs(initialAuditLogs);
+    setTasks(initialTasks);
+    setDashboardSummary(null);
+    await refreshSitrep();
+    markUpdated();
+    notify('Demo reset complete.');
+    return true;
+  }, [markUpdated, notify, refreshBackendData, refreshSitrep]);
 
   const openOverflowLane = useCallback(async (zoneId, targetZoneId = null) => {
     const currentZone = zones.find((zone) => zone.id === zoneId);
@@ -429,15 +497,20 @@ export function AppProvider({ children }) {
     updateIncident,
     openOverflowLane,
     updateVendor,
+    updateZoneOccupancy,
     toggleTask,
     triageIncident,
+    resetDemo,
     refreshBackendData,
+    sitrep,
+    sitrepLoading,
+    refreshSitrep,
     notify,
   }), [
     zones, incidents, vendors, auditLogs, tasks, dashboardSummary,
     dataLoading, dataError, actor, toast, lastUpdatedAt, connectionStatus,
-    reportIncident, updateIncident, openOverflowLane, updateVendor, toggleTask,
-    triageIncident, refreshBackendData, notify,
+    reportIncident, updateIncident, openOverflowLane, updateVendor, updateZoneOccupancy, toggleTask,
+    triageIncident, resetDemo, refreshBackendData, sitrep, sitrepLoading, refreshSitrep, notify,
   ]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

@@ -12,8 +12,9 @@ const closedStates = ['RESOLVED', 'CLOSED'];
 
 export default function CommandCenter() {
   const {
-    zones, incidents, vendors, tasks, updateIncident, openOverflowLane,
-    lastUpdatedAt, dashboardSummary, dataLoading, dataError,
+    zones, incidents, vendors, tasks, updateIncident, openOverflowLane, updateZoneOccupancy,
+    lastUpdatedAt, dashboardSummary, dataLoading, dataError, actor,
+    sitrep, sitrepLoading, refreshSitrep,
   } = useApp();
   const [selectedZoneId, setSelectedZoneId] = useState('');
   const [clockNow, setClockNow] = useState(Date.now());
@@ -27,6 +28,10 @@ export default function CommandCenter() {
     if (!selectedZoneId && zones.length) setSelectedZoneId(zones[0].id);
   }, [zones, selectedZoneId]);
 
+  useEffect(() => {
+    refreshSitrep();
+  }, [refreshSitrep]);
+
   const readiness = useMemo(() => getReadiness(tasks, vendors, zones), [tasks, vendors, zones]);
   const activeIncidents = useMemo(() => incidents
     .filter((incident) => !closedStates.includes(incident.status))
@@ -34,7 +39,8 @@ export default function CommandCenter() {
   const resolvedIncidents = incidents.filter((incident) => closedStates.includes(incident.status));
   const activeP1Incidents = activeIncidents.filter((incident) => incident.severity === 'P1');
   const hasCriticalZone = zones.some((zone) => occupancyLevel(zone) === 'critical');
-  const safetyOverride = activeP1Incidents.length > 0;
+  const hasCriticalOverride = dashboardSummary?.hasCriticalOverride === true || dashboardSummary?.has_critical_override === true;
+  const safetyOverride = activeP1Incidents.length > 0 || hasCriticalOverride;
   const eventState = safetyOverride ? 'RED' : hasCriticalZone ? 'AMBER' : 'GREEN';
   const criticalZones = zones.filter((zone) => occupancyLevel(zone) === 'critical').length;
   const zoneEstimateTotal = zones.reduce((sum, zone) => sum + Number(zone.estimatedCount ?? zone.currentCount ?? 0), 0);
@@ -54,6 +60,8 @@ export default function CommandCenter() {
     anchor.click();
     URL.revokeObjectURL(url);
   };
+
+  const isCommander = actor?.displayRole === 'commander';
 
   const confirmOverflow = async (zoneId) => {
     const zone = zones.find((item) => item.id === zoneId);
@@ -108,6 +116,23 @@ export default function CommandCenter() {
         </article>
       </section>
 
+      <section className="panel sitrep-panel" aria-label="AI Situation Report">
+        <div className="panel-heading">
+          <div><div className="panel-eyebrow">AI AUTO-SITREP</div><h2>Situation Report</h2></div>
+          <div className="panel-heading-right">
+            <span className={`sitrep-badge ${sitrep?.ai_powered ? 'ai-powered' : 'offline-fallback'}`}>{sitrep?.ai_powered ? 'AI Powered' : 'Offline Fallback'}</span>
+            <button type="button" className="secondary-button compact" onClick={() => refreshSitrep()} disabled={sitrepLoading}>{sitrepLoading ? 'Refreshing…' : 'Refresh SitRep'}</button>
+          </div>
+        </div>
+        <p className="sitrep-headline"><b>{sitrep?.headline || 'Situation report unavailable.'}</b></p>
+        <p className="panel-description sitrep-summary">{sitrep?.summary_text || (sitrepLoading ? 'Generating situation report…' : 'No situation report available.')}</p>
+        {Array.isArray(sitrep?.recommended_actions) && sitrep.recommended_actions.length > 0 && (
+          <ul className="sitrep-actions">
+            {sitrep.recommended_actions.map((action, index) => <li key={index}>{action}</li>)}
+          </ul>
+        )}
+      </section>
+
       <div className="command-bento-grid">
         <section className="panel dispatch-panel command-dispatch-panel bento-span-7">
           <div className="panel-heading">
@@ -136,7 +161,7 @@ export default function CommandCenter() {
           </div>
           <div className="occupancy-threshold-legend"><span><i className="legend-dot safe" /> Normal &lt;75%</span><span><i className="legend-dot watch" /> Watch 75–89%</span><span><i className="legend-dot critical" /> Critical ≥90%</span></div>
           <div className="zone-grid">
-            {zones.map((zone) => <ZoneCard key={zone.id} zone={zone} selected={selectedZoneId === zone.id} onSelect={() => setSelectedZoneId(zone.id)} onOpenOverflow={() => confirmOverflow(zone.id)} />)}
+            {zones.map((zone) => <ZoneCard key={zone.id} zone={zone} selected={selectedZoneId === zone.id} onSelect={() => setSelectedZoneId(zone.id)} onOpenOverflow={() => confirmOverflow(zone.id)} isCommander={isCommander} onAdjustOccupancy={(nextPct) => updateZoneOccupancy(zone.id, nextPct)} />)}
           </div>
           <div className="zone-footnote"><span>One occupancy view · thresholds applied consistently</span><span>Updated {formatTime(lastUpdatedAt)}</span></div>
         </section>

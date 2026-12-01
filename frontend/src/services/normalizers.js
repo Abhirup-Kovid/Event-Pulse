@@ -59,19 +59,27 @@ export function toApiUnit(value, category) {
 export function normalizeZone(zone) {
   const occupancyPct = Number(zone?.occupancy_pct ?? zone?.occupancyPct ?? 0);
   const capacity = Number(zone?.capacity ?? 0);
-  const normalizedStatus = String(zone?.status || 'GREEN').toUpperCase();
-  const thresholdStatus = occupancyPct >= 90 ? 'critical' : occupancyPct >= 75 ? 'watch' : 'normal';
+  const rawStatus = zone?.status ? String(zone.status).toUpperCase() : '';
+  const normalizedStatus = rawStatus || 'GREEN';
+  const clampedOccupancy = Number.isFinite(occupancyPct) ? Math.max(0, Math.min(100, occupancyPct)) : 0;
+  const thresholdStatus = clampedOccupancy >= 85 ? 'critical' : clampedOccupancy >= 70 ? 'watch' : 'normal';
+  // Prefer backend-provided zone status (RED -> critical, YELLOW -> watch, GREEN -> normal);
+  // fall back to occupancy thresholds (critical >= 85, watch >= 70) when absent.
+  const status = rawStatus === 'RED' ? 'critical'
+    : rawStatus === 'YELLOW' ? 'watch'
+      : rawStatus === 'GREEN' ? 'normal'
+        : thresholdStatus;
   return {
     ...zone,
     id: String(zone?.id ?? ''),
     name: zone?.name || 'Unnamed zone',
     capacity,
-    occupancyPct: Number.isFinite(occupancyPct) ? Math.max(0, Math.min(100, occupancyPct)) : 0,
+    occupancyPct: clampedOccupancy,
     // The backend stores percentage, not live headcount. This is a derived estimate.
-    currentCount: capacity > 0 ? Math.round(capacity * occupancyPct / 100) : 0,
-    estimatedCount: capacity > 0 ? Math.round(capacity * occupancyPct / 100) : 0,
+    currentCount: capacity > 0 ? Math.round(capacity * clampedOccupancy / 100) : 0,
+    estimatedCount: capacity > 0 ? Math.round(capacity * clampedOccupancy / 100) : 0,
     countIsEstimate: true,
-    status: thresholdStatus,
+    status,
     backendStatus: normalizedStatus,
     isReady: Boolean(zone?.is_ready),
     notes: zone?.notes || '',

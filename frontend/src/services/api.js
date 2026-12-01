@@ -64,3 +64,21 @@ export async function downloadApiFile(path, fallbackFilename = 'eventpulse-expor
 
 export const isApiConfigured = Boolean(API_BASE_URL);
 export const getApiBaseUrl = () => API_BASE_URL;
+
+const MOCK_SITREP = {
+  headline: 'Demo situation report',
+  summary_text: 'Preview mode is active with sample event data. Connect the live event service for current readiness and incident details.',
+  recommended_actions: [
+    'Connect the live event service to refresh readiness and incident data.',
+    'Review active incidents and dispatch response units as needed.',
+  ],
+  ai_powered: false,
+  generated_at: null,
+};
+
+export async function fetchSitRep() {
+  if (!API_BASE_URL) {
+    return { ...MOCK_SITREP, recommended_actions: [...MOCK_SITREP.recommended_actions] };
+  }
+  return apiRequest('/dashboard/sitrep');
+}
